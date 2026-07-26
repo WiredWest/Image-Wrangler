@@ -1,0 +1,126 @@
+{
+  "Version": 1,
+  "General": {
+    "IncludeSubfolders": true,
+    "PreserveFolderStructure": true,
+    "NeverUpscale": true,
+    "ShowSuccessNotification": false,
+    "ShowErrorNotification": true,
+    "LogRetentionDays": 30
+  },
+  "Output": {
+    "Mode": "SameFolder",
+    "DedicatedFolder": "",
+    "DefaultSuffix": "-converted",
+    "Collision": "AutoRename"
+  },
+  "Formats": {
+    "JPEG": {
+      "Quality": 92,
+      "StripMetadata": false
+    },
+    "WEBP": {
+      "Quality": 88,
+      "StripMetadata": false
+    },
+    "HEIC": {
+      "Quality": 90,
+      "StripMetadata": false
+    },
+    "PNG": {
+      "StripMetadata": false
+    }
+  },
+  "Resize": {
+    "WidthPresets": [
+      320,
+      640,
+      800,
+      1024,
+      1200,
+      1600,
+      1920,
+      2560
+    ],
+    "HeightPresets": [
+      320,
+      480,
+      600,
+      720,
+      1080,
+      1440,
+      2160
+    ],
+    "FileSizePresetsKB": [
+      100,
+      250,
+      500,
+      1024,
+      2048,
+      5120
+    ],
+    "SizePriority": "Balanced"
+  },
+  "QuickActions": [
+    "Website Image",
+    "JPEG",
+    "PNG",
+    "WebP",
+    "Optimize PDF"
+  ],
+  "Presets": [
+    {
+      "Name": "Website Image",
+      "Format": "webp",
+      "MaxWidth": 1600,
+      "MaxHeight": 1600,
+      "MaxBytes": 512000,
+      "Suffix": "-web",
+      "StripMetadata": true,
+      "Quality": 90
+    },
+    {
+      "Name": "Website Thumbnail",
+      "Format": "webp",
+      "MaxWidth": 600,
+      "MaxHeight": 600,
+      "MaxBytes": 153600,
+      "Suffix": "-thumb",
+      "StripMetadata": true,
+      "Quality": 88
+    },
+    {
+      "Name": "Profile Picture",
+      "Format": "jpg",
+      "MaxWidth": 1024,
+      "MaxHeight": 1024,
+      "MaxBytes": 512000,
+      "Suffix": "-profile",
+      "StripMetadata": true,
+      "Quality": 92
+    },
+    {
+      "Name": "Email Attachment",
+      "Format": "jpg",
+      "MaxWidth": 1920,
+      "MaxHeight": 1920,
+      "MaxBytes": 2097152,
+      "Suffix": "-email",
+      "StripMetadata": false,
+      "Quality": 90
+    }
+  ],
+  "PDF": {
+    "DefaultProfile": "Balanced"
+  },
+  "DangerZone": {
+    "AllowOverwriteOriginals": false,
+    "ConfirmationMode": "Batch",
+    "BackupOriginals": false,
+    "BackupFolderName": "Originals"
+  },
+  "Dependencies": {
+    "ImageMagickPath": "",
+    "QpdfPath": ""
+  }
+}

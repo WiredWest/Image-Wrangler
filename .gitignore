@@ -1,0 +1,44 @@
+# Build output
+dist/
+publish-output/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+
+# Third-party runtime binaries
+tools/ImageMagick/
+tools/ImageMagick-Portable/
+tools/ImageMagick-HEIC/
+tools/qpdf/
+
+# Keep documentation in tools
+!tools/*.md
+!tools/*.txt
+!tools/*.json
+
+# Runtime/user data
+logs/
+Logs/
+Queue/
+Temp/
+UpdateBackups/
+settings.json
+*.log
+*.tmp
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# GitHub publisher output
+PUBLISHED-REPOSITORY.txt

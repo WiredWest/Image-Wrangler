@@ -1,0 +1,56 @@
+name: Validate source
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse PowerShell
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem -Recurse -File -Include *.ps1,*.psm1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $_.FullName,
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+
+            if ($errors.Count -gt 0) {
+              Write-Host "::error file=$($_.FullName)::PowerShell parse errors found"
+              $errors | ForEach-Object { Write-Host $_.Message }
+              $failed = $true
+            }
+          }
+
+          if ($failed) { exit 1 }
+
+      - name: Verify required project files
+        shell: powershell
+        run: |
+          $required = @(
+            'src\ImageWrangler.ps1',
+            'src\ImageWrangler.Core.psm1',
+            'src\ImageWrangler.Settings.ps1',
+            'src\Invoke-ImageWranglerShell.ps1',
+            'native-src\ImageWranglerShell.cpp',
+            'native-src\ImageWranglerHeic.cpp',
+            'VERSION.txt'
+          )
+
+          foreach ($path in $required) {
+            if (-not (Test-Path -LiteralPath $path)) {
+              Write-Host "::error::$path is missing"
+              exit 1
+            }
+          }

@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible Image Wrangler problem
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Image Wrangler version
+      placeholder: 0.1.33-preview
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: dropdown
+    id: action
+    attributes:
+      label: Action
+      options:
+        - Convert image format
+        - Convert to PDF
+        - Optimize PDF
+        - Resize by width
+        - Resize by height
+        - Resize to file size
+        - Explorer context menu
+        - Settings
+        - Installation/update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include the source format, requested output/action, and exact error text.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      render: text
