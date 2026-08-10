@@ -1,0 +1,90 @@
+name: Build standalone Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "native-src/**"
+      - "assets/**"
+      - "config/**"
+      - "licenses/**"
+      - "installer/**"
+      - "build/Build-StandalonePayload.ps1"
+      - "build/Prepare-InnoScript.ps1"
+      - "VERSION.txt"
+      - ".github/workflows/build-installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Image Wrangler
+        uses: actions/checkout@v4
+
+      - name: Build native components and bundle dependencies
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\build\Build-StandalonePayload.ps1
+
+      - name: Install Inno Setup compiler
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y --no-progress
+
+      - name: Generate installer script
+        id: metadata
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iss = & .\build\Prepare-InnoScript.ps1
+          $version = (Get-Content .\VERSION.txt -Raw).Trim()
+          "iss=$iss" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Compile standalone EXE installer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Get-ChildItem @(${env:ProgramFiles}, ${env:ProgramFiles(x86)}) -Filter ISCC.exe -File -Recurse -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe was not found after installing Inno Setup.' }
+          Write-Host "Using Inno Setup compiler: $($iscc.FullName)"
+          & $iscc.FullName "${{ steps.metadata.outputs.iss }}"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Verify installer and generate checksums
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem .\dist\installer\Image-Wrangler-Setup-*.exe -File | Select-Object -First 1
+          if (-not $setup) { throw 'Standalone installer EXE was not produced.' }
+          if ($setup.Length -lt 10MB) { throw "Installer is unexpectedly small: $($setup.Length) bytes" }
+          $hash = (Get-FileHash -Algorithm SHA256 $setup.FullName).Hash
+          @(
+            "File=$($setup.Name)"
+            "Version=${{ steps.metadata.outputs.version }}"
+            "Bytes=$($setup.Length)"
+            "SHA256=$hash"
+            "Commit=${{ github.sha }}"
+          ) | Set-Content .\dist\installer\SHA256.txt -Encoding ASCII
+          Get-Content .\dist\installer\SHA256.txt
+
+      - name: Upload standalone installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image-Wrangler-Standalone-Installer-${{ steps.metadata.outputs.version }}
+          path: |
+            dist/installer/Image-Wrangler-Setup-*.exe
+            dist/installer/SHA256.txt
+          if-no-files-found: error
+          retention-days: 30

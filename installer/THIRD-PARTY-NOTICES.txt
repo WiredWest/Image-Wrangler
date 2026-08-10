@@ -1,0 +1,31 @@
+IMAGE WRANGLER - THIRD-PARTY NOTICES
+====================================
+
+Image Wrangler is created by Wired West and bundles third-party software for
+image and PDF processing.
+
+ImageMagick
+-----------
+Project: ImageMagick
+Website: https://imagemagick.org/
+Bundled build: 7.1.2-27 portable Q16-HDRI x64
+License: ImageMagick License
+
+The distribution build copies the license files supplied with the official
+ImageMagick binary package into the Image Wrangler licenses directory.
+
+qpdf
+----
+Project: qpdf
+Website: https://qpdf.sourceforge.io/
+Bundled build: 12.3.2 msvc64
+License: Apache License 2.0
+
+The distribution build copies license/notice files supplied with the official
+qpdf Windows binary package into the Image Wrangler licenses directory.
+
+Windows Imaging Component (WIC)
+-------------------------------
+Image Wrangler uses Windows Imaging Component APIs supplied by Microsoft for
+HEIF/HEIC support when the required Windows codecs are available. No Microsoft
+codec binaries are redistributed by Image Wrangler.
