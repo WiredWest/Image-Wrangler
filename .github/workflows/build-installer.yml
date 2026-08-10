@@ -54,12 +54,18 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $iscc = Get-ChildItem @(${env:ProgramFiles}, ${env:ProgramFiles(x86)}) -Filter ISCC.exe -File -Recurse -ErrorAction SilentlyContinue |
-            Sort-Object FullName -Descending |
-            Select-Object -First 1
-          if (-not $iscc) { throw 'ISCC.exe was not found after installing Inno Setup.' }
-          Write-Host "Using Inno Setup compiler: $($iscc.FullName)"
-          & $iscc.FullName "${{ steps.metadata.outputs.iss }}"
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          )
+          $isccPath = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $isccPath) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $isccPath = $cmd.Source }
+          }
+          if (-not $isccPath) { throw 'ISCC.exe was not found after installing Inno Setup.' }
+          Write-Host "Using Inno Setup compiler: $isccPath"
+          & $isccPath "${{ steps.metadata.outputs.iss }}"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
       - name: Verify installer and generate checksums
