@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.37-preview
+
+- Launch the installed Inno uninstaller directly from Settings and sign the uninstaller in release builds.
+- Distribute the signed installer as an in-app update package for earlier installs.
+
+## v0.1.36-preview
+
+- Fix the Windows 11 context-menu style confirmation and retain the ampersands in Settings labels.
+- Make Add / Replace and Remove work independently for each resize preset list.
+- Report the actual Explorer integration state and preserve the choice when saving settings.
+- Open the Logs folder as a single path and report errors when repairing shortcuts or removing Explorer integration.
+
+## v0.1.35-preview
+
+- Fixed the in-app Install / Repair Explorer Menu and Remove Explorer Menu actions on installation paths containing spaces. Both use the same registration code as Setup.
+
 ## v0.1.33-preview
 
 Current known-good development baseline.

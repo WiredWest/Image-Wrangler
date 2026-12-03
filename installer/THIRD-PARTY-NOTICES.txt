@@ -29,3 +29,6 @@ Windows Imaging Component (WIC)
 Image Wrangler uses Windows Imaging Component APIs supplied by Microsoft for
 HEIF/HEIC support when the required Windows codecs are available. No Microsoft
 codec binaries are redistributed by Image Wrangler.
+
+Microsoft Visual C++ OpenMP Runtime (vcomp140.dll) is distributed app-locally for ImageMagick.
+Copyright Microsoft Corporation. https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files

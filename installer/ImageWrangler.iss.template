@@ -41,6 +41,10 @@ UsePreviousAppDir=yes
 UsePreviousTasks=yes
 Uninstallable=yes
 UninstallDisplayName={#MyAppName}
+#ifdef ReleaseSigning
+SignTool=ImageWranglerSign
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

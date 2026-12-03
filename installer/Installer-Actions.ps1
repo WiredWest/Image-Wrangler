@@ -16,11 +16,13 @@ if([string]::IsNullOrWhiteSpace($AppRoot)){
 
 $marker='HKCU:\Software\Wired West\Image Wrangler\NativeShell'
 $classes='HKCU:\Software\Classes'
+$clsid='{D2E1A5CC-84C2-47C0-93D1-6E9C8A418F22}'
 
 function Invoke-RegSvr32([string]$Dll,[switch]$Unregister){
     if([string]::IsNullOrWhiteSpace($Dll) -or -not(Test-Path -LiteralPath $Dll)){return}
-    $args=if($Unregister){@('/u','/s',$Dll)}else{@('/s',$Dll)}
-    $p=Start-Process -FilePath "$env:WINDIR\System32\regsvr32.exe" -ArgumentList $args -Wait -PassThru -WindowStyle Hidden
+    # Start-Process joins ArgumentList values into a single command line.
+    $arguments=if($Unregister){'/u /s "{0}"' -f $Dll}else{'/s "{0}"' -f $Dll}
+    $p=Start-Process -FilePath "$env:WINDIR\System32\regsvr32.exe" -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
     if($p.ExitCode -ne 0){throw "regsvr32 failed for '$Dll' with exit code $($p.ExitCode)."}
 }
 
@@ -42,23 +44,17 @@ switch($Action){
     }
 
     'RegisterShell' {
-        # Unregister the previously installed version if Image Wrangler knows
-        # where it is. Versioned DLL filenames let upgrades proceed without
-        # overwriting a DLL that Explorer may still have loaded.
-        try{
-            $old=(Get-ItemProperty -LiteralPath $marker -Name DllPath -ErrorAction Stop).DllPath
-            if($old -and -not([string]::Equals($old,$ShellDll,[StringComparison]::OrdinalIgnoreCase))){
-                Invoke-RegSvr32 -Dll ([string]$old) -Unregister
-            }
-        }catch{}
-
-        Remove-StaticMenus
+        if([string]::IsNullOrWhiteSpace($ShellDll) -or -not(Test-Path -LiteralPath $ShellDll -PathType Leaf)){
+            throw 'Image Wrangler native Explorer shell extension is missing. Repair or reinstall Image Wrangler.'
+        }
+        # The DLL replaces the existing registration for the shared CLSID.
         Invoke-RegSvr32 -Dll $ShellDll
+        Remove-StaticMenus
 
         New-Item -Path $marker -Force|Out-Null
         New-ItemProperty $marker -Name Enabled -Value 1 -PropertyType DWord -Force|Out-Null
         New-ItemProperty $marker -Name DllPath -Value $ShellDll -PropertyType String -Force|Out-Null
-        New-ItemProperty $marker -Name CLSID -Value '{D2E1A5CC-84C2-47C0-93D1-6E9C8A418F22}' -PropertyType String -Force|Out-Null
+        New-ItemProperty $marker -Name CLSID -Value $clsid -PropertyType String -Force|Out-Null
         New-ItemProperty $marker -Name Version -Value $Version -PropertyType String -Force|Out-Null
 
         $sync=Join-Path $AppRoot 'src\Sync-NativeShellPresets.ps1'
@@ -72,7 +68,13 @@ switch($Action){
             if($known){$dll=[string]$known}
         }catch{}
 
-        try{Invoke-RegSvr32 -Dll $dll -Unregister}catch{}
+        Invoke-RegSvr32 -Dll $dll -Unregister
+        # Remove stale per-user entries even when the DLL is already missing.
+        Remove-Item -LiteralPath (Join-Path $classes "CLSID\$clsid") -Recurse -Force -ErrorAction SilentlyContinue
+        foreach($ext in @('.jpg','.jpeg','.png','.webp','.heic','.heif','.tif','.tiff','.bmp','.gif','.pdf')){
+            Remove-Item -LiteralPath (Join-Path $classes "SystemFileAssociations\$ext\shellex\ContextMenuHandlers\ImageWrangler") -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Remove-Item -LiteralPath (Join-Path $classes 'Directory\shellex\ContextMenuHandlers\ImageWrangler') -Recurse -Force -ErrorAction SilentlyContinue
         Remove-StaticMenus
         Remove-Item -LiteralPath $marker -Recurse -Force -ErrorAction SilentlyContinue
     }

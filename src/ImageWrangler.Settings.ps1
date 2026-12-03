@@ -57,6 +57,7 @@ function Set-RoundedRegion($Control,[int]$Radius=10){
 function New-RoundButton($Parent,[string]$Text,[int]$X,[int]$Y,[int]$W,[int]$H=36,[switch]$GoldButton,[switch]$Danger){
     $b=New-Object Windows.Forms.Button
     $b.Text=$Text
+    $b.UseMnemonic=$false
     $b.Location=New-Object Drawing.Point($X,$Y)
     $b.Size=New-Object Drawing.Size($W,$H)
     $b.FlatStyle='Flat'
@@ -97,6 +98,7 @@ function New-RoundButton($Parent,[string]$Text,[int]$X,[int]$Y,[int]$W,[int]$H=3
 function New-Label($Parent,[string]$Text,[int]$X,[int]$Y,[int]$W=650,[int]$H=24,[int]$Size=9,[switch]$Bold,[Drawing.Color]$Color=$Cream){
     $l=New-Object Windows.Forms.Label
     $l.Text=$Text
+    $l.UseMnemonic=$false
     $l.Location=New-Object Drawing.Point($X,$Y)
     $l.Size=New-Object Drawing.Size($W,$H)
     $style=if($Bold){[Drawing.FontStyle]::Bold}else{[Drawing.FontStyle]::Regular}
@@ -224,7 +226,7 @@ function New-ListEditor($Parent,[string]$Title,[int]$X,[int]$Y,[int]$W,[int]$H,[
                 $num.Value=$value
             }
         }
-    })
+    }.GetNewClosure())
 
     $add.Add_Click({
         $value=[int]$num.Value
@@ -237,13 +239,13 @@ function New-ListEditor($Parent,[string]$Title,[int]$X,[int]$Y,[int]$W,[int]$H,[
         $vals=@($list.Items | ForEach-Object {[int]$_} | Sort-Object -Unique)
         $list.Items.Clear()
         foreach($v in $vals){[void]$list.Items.Add($v)}
-    })
+    }.GetNewClosure())
 
     $remove.Add_Click({
         if($list.SelectedIndex -ge 0){
             $list.Items.RemoveAt($list.SelectedIndex)
         }
-    })
+    }.GetNewClosure())
 
     return [pscustomobject]@{
         Card=$card
@@ -491,8 +493,22 @@ New-Label $p 'Explorer integration, Windows context-menu behavior, diagnostics a
 $card=New-Card $p 28 98 760 220
 $lblShell=New-Label $card 'Explorer integration: checking...' 22 20 700 25 10 -Bold
 function Update-ShellStatus {
-    $key='HKCU:\Software\Classes\SystemFileAssociations\.jpg\shell\ImageWrangler'
-    $lblShell.Text=if(Test-Path $key){'Explorer integration: Registered'}else{'Explorer integration: Not registered'}
+    $classes='HKCU:\Software\Classes'
+    $legacy=Join-Path $classes 'SystemFileAssociations\.jpg\shell\ImageWrangler'
+    $handler=Join-Path $classes 'SystemFileAssociations\.jpg\shellex\ContextMenuHandlers\ImageWrangler'
+    $entry=Get-Item -LiteralPath $handler -ErrorAction SilentlyContinue
+    $registered=Test-Path -LiteralPath $legacy
+    if($entry){
+        $clsid=$entry.GetValue('')
+        if($clsid){
+            $server=Get-Item -LiteralPath (Join-Path $classes "CLSID\$clsid\InprocServer32") -ErrorAction SilentlyContinue
+            if($server){
+                $dll=$server.GetValue('')
+                $registered=$registered -or ($dll -and (Test-Path -LiteralPath $dll -PathType Leaf))
+            }
+        }
+    }
+    $lblShell.Text=if($registered){'Explorer integration: Registered'}else{'Explorer integration: Not registered'}
 }
 Update-ShellStatus
 
@@ -510,19 +526,40 @@ $btnRegister.Add_Click({
     }catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Image Wrangler')|Out-Null}
 })
 $btnRemoveShell.Add_Click({
-    try{& (Join-Path $PSScriptRoot 'Unregister-ClassicContextMenu.ps1')|Out-Null}catch{}
+    try{& (Join-Path $PSScriptRoot 'Unregister-ClassicContextMenu.ps1')|Out-Null}
+    catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Image Wrangler')|Out-Null}
     Update-ShellStatus
 })
 $btnLogs.Add_Click({
     $dir=Split-Path -Parent (Get-IWLogPath)
-    Start-Process explorer.exe $dir
+    Start-Process -FilePath explorer.exe -ArgumentList ('"{0}"' -f $dir)
 })
 $btnAppRepair.Add_Click({
-    try{& (Join-Path $PSScriptRoot 'Register-Application.ps1')|Out-Null;[Windows.Forms.MessageBox]::Show('Desktop, Start Menu, and Installed Apps registration repaired.','Image Wrangler')|Out-Null}catch{}
+    try{
+        & (Join-Path $PSScriptRoot 'Register-Application.ps1')|Out-Null
+        [Windows.Forms.MessageBox]::Show('Desktop and Start Menu shortcut registration repaired.','Image Wrangler')|Out-Null
+    }catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Image Wrangler')|Out-Null}
 })
 $btnUninstall.Add_Click({
-    $vbs=Join-Path $PSScriptRoot 'Uninstall-ImageWrangler.vbs'
-    if(Test-Path $vbs){Start-Process wscript.exe -ArgumentList @('//B','//NoLogo',('"'+$vbs+'"'));$form.Close()}
+    try{
+        $appRoot=Get-IWAppRoot
+        if(Test-Path -LiteralPath (Join-Path $appRoot 'INSTALLER-MANAGED.txt')){
+            $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A35F168F-809C-47A8-BAB9-B9AA92D018DA}_is1'
+            $entry=Get-ItemProperty -LiteralPath $key -Name UninstallString -ErrorAction SilentlyContinue
+            $match=if($entry){[regex]::Match($entry.UninstallString,'^"([^"]+)"\s*$')}
+            if(-not $match -or -not $match.Success){throw 'The Image Wrangler uninstaller could not be found. Repair the installation or use Windows Settings > Installed apps.'}
+            $uninstaller=$match.Groups[1].Value
+            if((Split-Path -Parent $uninstaller) -ine $appRoot -or (Split-Path -Leaf $uninstaller) -notmatch '^unins\d+\.exe$' -or -not(Test-Path -LiteralPath $uninstaller -PathType Leaf)){
+                throw 'The Image Wrangler uninstaller could not be found in the app folder. Repair the installation or use Windows Settings > Installed apps.'
+            }
+            Start-Process -FilePath $uninstaller
+        }else{
+            $vbs=Join-Path $PSScriptRoot 'Uninstall-ImageWrangler.vbs'
+            if(-not(Test-Path -LiteralPath $vbs -PathType Leaf)){throw 'The Image Wrangler uninstaller could not be found.'}
+            Start-Process -FilePath wscript.exe -ArgumentList @('//NoLogo',('"'+$vbs+'"'))
+        }
+        $form.Close()
+    }catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Image Wrangler')|Out-Null}
 })
 New-Label $card 'The native Windows 11 Image Wrangler extension will eventually allow Image Wrangler itself to live in the modern menu.' 22 169 710 36 9 -Color $Muted|Out-Null
 
@@ -552,7 +589,7 @@ $btnApplyMenuStyle.Add_Click({
         $desired=if($rbClassicMenu.Checked){'Classic'}else{'Modern'}
         $friendly=if($desired -eq 'Classic'){'Classic Windows Style'}else{'Windows 11 Modern'}
         $r=[Windows.Forms.MessageBox]::Show(
-            "Switch Windows Explorer to $friendly?`r`n`r`nExplorer will restart, which closes currently open File Explorer windows.",
+            "Switch Windows Explorer to ${friendly}?`r`n`r`nExplorer will restart, which closes currently open File Explorer windows.",
             'Image Wrangler',
             [Windows.Forms.MessageBoxButtons]::YesNo,
             [Windows.Forms.MessageBoxIcon]::Question
@@ -846,16 +883,6 @@ $btnSave.Add_Click({
 
         Save-IWSettings $s
         & (Join-Path $PSScriptRoot 'Sync-NativeShellPresets.ps1') | Out-Null
-
-        $nativeMarker='HKCU:\Software\Wired West\Image Wrangler\NativeShell'
-        $nativeEnabled=$false
-        try{
-            $nativeEnabled=((Get-ItemProperty -LiteralPath $nativeMarker -Name Enabled -ErrorAction Stop).Enabled -eq 1)
-        }catch{}
-
-        if(-not $nativeEnabled){
-            & (Join-Path $PSScriptRoot 'Register-ClassicContextMenu.ps1') -Refresh|Out-Null
-        }
 
         $lblSaveStatus.Text='Saved. Explorer menu presets were refreshed.'
         $lblSaveStatus.ForeColor=$Gold

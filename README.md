@@ -6,7 +6,7 @@
 
 **Right-click image conversion, resizing, file-size targeting, and PDF tools for Windows — by Wired West.**
 
-Current development baseline: **v0.1.33-preview**
+Current release: **v0.1.37-preview**
 
 Image Wrangler is designed to make common image operations available directly from Windows Explorer without opening a full image editor or stepping through Save As dialogs.
 
@@ -35,9 +35,13 @@ HEIC output is intentionally separated from ImageMagick. The current preview use
 
 ## Repository status
 
-This repository is a **development preview snapshot**. The current working application has been built incrementally through preview hotfixes, and the clean end-user installer/distribution process is still being consolidated.
+Image Wrangler is in preview. Install the signed Windows x64 installer from the release page. To update an installed copy, open **Settings → Updates → Check Now** and approve **Download / Install Update** when a newer version is offered.
 
-The source in `src/` and `native-src/` reflects the current development baseline. Build and diagnostic scripts are kept under `build/` and `tests/`.
+The source in `src/` and `native-src/` reflects the current release. Build and diagnostic scripts are kept under `build/` and `tests/`.
+
+### Packaging an in-app update
+
+After signing the standalone installer and its embedded uninstaller, run `build/New-UpdatePackage.ps1` with the signed installer path and an output directory. Publish its `Image-Wrangler-Update-*.zip` alongside the installer on the matching GitHub release. GitHub's latest full release feeds the in-app **Stable** channel. The **Preview** channel also sees GitHub prereleases. Publishing a build to the Stable feed is a separate release decision from its version label.
 
 ## Windows 11 context menus
 

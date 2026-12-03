@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
-    [string]$OutputRoot=(Join-Path $PSScriptRoot '..\dist')
+    [string]$OutputRoot
 )
 
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if(-not $OutputRoot){$OutputRoot=Join-Path $repoRoot 'dist'}
 $version=((Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION.txt') -Raw).Trim())
 $safeVersion=($version -replace '[^A-Za-z0-9._-]','-')
 $payload=Join-Path $OutputRoot 'payload'
@@ -112,7 +113,17 @@ if($LASTEXITCODE -ne 0){throw 'ImageMagick portable archive extraction failed.'}
 $imMagick=Get-ChildItem -LiteralPath $imExtract -Filter magick.exe -File -Recurse | Select-Object -First 1
 if(-not $imMagick){throw 'magick.exe was not found in the ImageMagick package.'}
 $imRoot=$imMagick.Directory.FullName
-Copy-Tree $imRoot (Join-Path $payload 'tools\ImageMagick-Portable')
+$imPayload = Join-Path $payload 'tools\ImageMagick-Portable'
+Copy-Tree $imRoot $imPayload
+
+# The portable ImageMagick binary still imports the Microsoft OpenMP runtime.
+# Use the x64 distributable from the same Visual Studio toolchain, app-locally.
+$redistRoot = Join-Path $vs 'VC\Redist\MSVC'
+$openMpRuntime = Get-ChildItem -Path (Join-Path $redistRoot '*\x64\Microsoft.VC*.OpenMP\vcomp140.dll') -File |
+    Sort-Object { [version]$_.Directory.Parent.Parent.Name } -Descending |
+    Select-Object -First 1
+if(-not $openMpRuntime){throw 'The x64 Visual C++ OpenMP redistributable vcomp140.dll was not found.'}
+Copy-Item -LiteralPath $openMpRuntime.FullName -Destination $imPayload -Force
 
 # Validate key formats from the copied, relocatable runtime.
 $payloadMagick=Join-Path $payload 'tools\ImageMagick-Portable\magick.exe'
@@ -162,6 +173,7 @@ $manifest=[ordered]@{
     Built=(Get-Date -Format o)
     Architecture='x64'
     ImageMagick=$imVersion
+    OpenMpRuntime=$openMpRuntime.VersionInfo.FileVersion
     qpdf=$qVersion
     qpdfSha256=$actualQpdfHash
     ShellDll=[IO.Path]::GetFileName($shellDll)
