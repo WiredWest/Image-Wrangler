@@ -33,7 +33,8 @@ function Get-IWGitHubRelease {
         if($Channel -eq 'Stable'){
             $release=Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$Repository/releases/latest" -TimeoutSec 8
         }else{
-            $all=@(Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$Repository/releases?per_page=20" -TimeoutSec 8)
+            # Windows PowerShell returns the release list as a single array object.
+            $all=Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$Repository/releases?per_page=20" -TimeoutSec 8
             $release=$all | Where-Object {-not $_.draft} | Select-Object -First 1
         }
 

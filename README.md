@@ -6,7 +6,7 @@
 
 **Right-click image conversion, resizing, file-size targeting, and PDF tools for Windows — by Wired West.**
 
-Current release: **v0.1.37-preview**
+Current release: **v0.1.38-preview**
 
 Image Wrangler is designed to make common image operations available directly from Windows Explorer without opening a full image editor or stepping through Save As dialogs.
 

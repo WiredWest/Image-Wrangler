@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.38-preview
+
+- Fix Preview update checks when GitHub lists more than one release.
+
 ## v0.1.37-preview
 
 - Launch the installed Inno uninstaller directly from Settings and sign the uninstaller in release builds.
